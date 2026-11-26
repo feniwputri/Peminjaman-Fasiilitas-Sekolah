@@ -13,9 +13,9 @@ function menu_items(string $role): array
         return [
             ['key' => 'dashboard',  'label' => 'Dashboard',            'icon' => 'dashboard', 'href' => 'dashboard.php'],
             ['key' => 'fasilitas',  'label' => 'Data Fasilitas',       'icon' => 'box',       'href' => 'fasilitas.php'],
-            ['key' => 'peminjaman', 'label' => 'Peminjaman',           'icon' => 'swap',      'href' => null],
-            ['key' => 'riwayat',    'label' => 'Riwayat Peminjaman',   'icon' => 'history',   'href' => null],
-            ['key' => 'monitoring', 'label' => 'Monitoring Fasilitas', 'icon' => 'monitor',   'href' => null],
+            ['key' => 'peminjaman', 'label' => 'Peminjaman',           'icon' => 'swap',      'href' => 'peminjaman.php'],
+            ['key' => 'riwayat',    'label' => 'Riwayat Peminjaman',   'icon' => 'history',   'href' => 'riwayat.php'],
+            ['key' => 'monitoring', 'label' => 'Monitoring Fasilitas', 'icon' => 'monitor',   'href' => 'monitoring.php'],
             ['key' => 'pengguna',   'label' => 'Data Pengguna',        'icon' => 'users',     'href' => null],
             ['key' => 'pengaturan', 'label' => 'Pengaturan',           'icon' => 'settings',  'href' => null],
         ];

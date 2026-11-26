@@ -92,3 +92,67 @@ function daftar_pinjaman_html(array $rows, string $kosong): string
     <?php
     return (string) ob_get_clean();
 }
+
+const KONDISI_LABEL = [
+    'baik'         => 'Baik',
+    'rusak_ringan' => 'Rusak ringan',
+    'rusak_berat'  => 'Rusak berat',
+    'hilang'       => 'Hilang',
+];
+
+/** Lencana kondisi barang saat dikembalikan. */
+function badge_kondisi(string $kondisi): string
+{
+    $kelas = [
+        'baik'         => 'ada',
+        'rusak_ringan' => 'menipis',
+        'rusak_berat'  => 'habis',
+        'hilang'       => 'habis',
+    ][$kondisi] ?? 'selesai';
+
+    return '<span class="badge badge-' . $kelas . '">' . e(KONDISI_LABEL[$kondisi] ?? $kondisi) . '</span>';
+}
+
+/**
+ * Barang per peminjaman, dikelompokkan menurut id_peminjaman.
+ * Tiap item: id_detail, id_variasi, jumlah, label, foto.
+ */
+function ambil_detail_peminjaman(PDO $pdo, array $idPeminjaman): array
+{
+    if (count($idPeminjaman) === 0) {
+        return [];
+    }
+
+    $placeholder = implode(',', array_fill(0, count($idPeminjaman), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT d.id_detail, d.id_peminjaman, d.id_variasi, d.jumlah,
+                f.nama_fasilitas, f.foto, v.jenis_budaya, v.ukuran
+         FROM detail_peminjaman d
+         JOIN variasi_fasilitas v ON v.id_variasi = d.id_variasi
+         JOIN fasilitas f ON f.id_fasilitas = v.id_fasilitas
+         WHERE d.id_peminjaman IN ($placeholder)
+         ORDER BY d.id_detail"
+    );
+    $stmt->execute(array_values($idPeminjaman));
+
+    $hasil = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $row['label'] = label_barang($row['nama_fasilitas'], $row['jenis_budaya'], $row['ukuran']);
+        $hasil[(int) $row['id_peminjaman']][] = $row;
+    }
+
+    return $hasil;
+}
+
+/** Berapa hari batas pengembalian sudah lewat (0 bila belum lewat). */
+function hari_terlambat(string $tanggalKembali): int
+{
+    $batas = parse_tanggal($tanggalKembali);
+    $hariIni = hari_ini_date();
+
+    if ($batas === null || $batas >= $hariIni) {
+        return 0;
+    }
+
+    return (int) $batas->diff($hariIni)->days;
+}
