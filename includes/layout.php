@@ -12,7 +12,7 @@ function menu_items(string $role): array
     if ($role === 'admin') {
         return [
             ['key' => 'dashboard',  'label' => 'Dashboard',            'icon' => 'dashboard', 'href' => 'dashboard.php'],
-            ['key' => 'fasilitas',  'label' => 'Data Fasilitas',       'icon' => 'box',       'href' => null],
+            ['key' => 'fasilitas',  'label' => 'Data Fasilitas',       'icon' => 'box',       'href' => 'fasilitas.php'],
             ['key' => 'peminjaman', 'label' => 'Peminjaman',           'icon' => 'swap',      'href' => null],
             ['key' => 'riwayat',    'label' => 'Riwayat Peminjaman',   'icon' => 'history',   'href' => null],
             ['key' => 'monitoring', 'label' => 'Monitoring Fasilitas', 'icon' => 'monitor',   'href' => null],

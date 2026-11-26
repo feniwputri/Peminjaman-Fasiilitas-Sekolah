@@ -936,3 +936,139 @@ input:focus {
     .data-table td::before { content: attr(data-label); color: var(--muted); font-size: 12px; font-weight: 700; text-align: left; }
     .cell-barang { max-width: none; }
 }
+
+
+/* =====================================================
+   Form, tombol aksi, dan komponen halaman CRUD
+   ===================================================== */
+.alert-success { color: #065f46; background: var(--green-soft); }
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.toolbar .filters { flex: 1; }
+
+.btn-solid,
+.btn-outline,
+.btn-danger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-solid { color: #fff; background: var(--green); }
+.btn-solid:hover { background: var(--green-dark); }
+.btn-outline { color: var(--green-dark); background: #fff; border-color: #b7dcc4; }
+.btn-outline:hover { background: #f1f8f3; }
+.btn-danger { color: var(--red); background: #fff; border-color: #f3c0c0; }
+.btn-danger:hover { background: var(--red-soft); }
+.btn-solid .icon, .btn-outline .icon, .btn-danger .icon { width: 16px; height: 16px; }
+.btn-sm { padding: 6px 12px; font-size: 13px; }
+
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.row-actions form { margin: 0; }
+
+.thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    background: #f3f8f4;
+}
+
+.thumb-empty {
+    display: grid;
+    place-items: center;
+    color: #9bb5a3;
+}
+
+.thumb-empty .icon { width: 22px; height: 22px; }
+.thumb-lg { width: 120px; height: 120px; border-radius: 14px; }
+
+.cell-foto { width: 72px; }
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+}
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-full { grid-column: 1 / -1; }
+.field label { margin: 0; }
+
+.field select,
+.field textarea,
+.variasi-row select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #cfdcd2;
+    border-radius: 10px;
+    outline: none;
+    background: #fff;
+    font: inherit;
+}
+
+.field textarea { min-height: 92px; resize: vertical; }
+
+.field select:focus,
+.field textarea:focus {
+    border-color: #16803c;
+    box-shadow: 0 0 0 3px rgba(22, 128, 60, .15);
+}
+
+.hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+.req { color: var(--red); }
+
+.foto-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.check-line { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-weight: 600; }
+.check-line input { width: auto; }
+
+.variasi-list { display: grid; gap: 10px; }
+
+.variasi-row {
+    display: grid;
+    grid-template-columns: 1.2fr .7fr .7fr auto;
+    gap: 10px;
+    align-items: end;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfdfb;
+}
+
+.variasi-row .field label { font-size: 12px; color: var(--muted); }
+.variasi-row .info-dipinjam { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: 12.5px; }
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+.section-title { margin: 22px 0 10px; font-size: 15px; }
+
+@media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .variasi-row { grid-template-columns: 1fr 1fr; }
+    .variasi-row .field:first-child { grid-column: 1 / -1; }
+}
