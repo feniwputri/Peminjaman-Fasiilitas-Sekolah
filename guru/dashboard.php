@@ -67,9 +67,9 @@ layout_start('Dashboard Guru', 'dashboard', 'guru');
         <h2>Selamat datang, <?= e($namaGuru) ?>!</h2>
         <p>Cek ketersediaan fasilitas sekolah dan pantau status pengajuan peminjamanmu di sini.</p>
         <div class="hero-actions">
-            <span class="btn btn-light is-soon" title="Halaman ini segera hadir">
+            <a class="btn btn-light" href="ajukan.php">
                 <?= icon('plus') ?> Ajukan Peminjaman
-            </span>
+            </a>
             <a class="btn btn-ghost" href="#ketersediaan"><?= icon('search') ?> Cek Ketersediaan</a>
         </div>
     </div>

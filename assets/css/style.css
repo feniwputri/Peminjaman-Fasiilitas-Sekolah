@@ -1072,3 +1072,51 @@ input:focus {
     .variasi-row { grid-template-columns: 1fr 1fr; }
     .variasi-row .field:first-child { grid-column: 1 / -1; }
 }
+
+/* ---------- Pilih barang (form pengajuan & pengembalian) ---------- */
+.pick-group {
+    margin-bottom: 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fbfdfb;
+    overflow: hidden;
+}
+
+.pick-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.pick-head strong { display: block; font-size: 15px; }
+.pick-head small { color: var(--muted); }
+
+.pick-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef3ef;
+}
+
+.pick-row:last-child { border-bottom: 0; }
+.pick-row.is-habis { opacity: .55; }
+.pick-info { display: flex; flex-direction: column; font-size: 14px; }
+.pick-info small { color: var(--muted); font-size: 12.5px; }
+.pick-qty { width: 92px; flex: none; text-align: center; }
+
+.late-note { color: var(--red); font-size: 12.5px; font-weight: 700; }
+
+.kondisi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+@media (max-width: 640px) {
+    .kondisi-grid { grid-template-columns: 1fr; }
+}

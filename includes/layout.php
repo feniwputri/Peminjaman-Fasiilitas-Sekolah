@@ -24,9 +24,9 @@ function menu_items(string $role): array
     return [
         ['key' => 'dashboard',    'label' => 'Dashboard',           'icon' => 'dashboard', 'href' => 'dashboard.php'],
         ['key' => 'ketersediaan', 'label' => 'Cek Ketersediaan',    'icon' => 'search',    'href' => 'dashboard.php#ketersediaan'],
-        ['key' => 'ajukan',       'label' => 'Ajukan Peminjaman',   'icon' => 'plus',      'href' => null],
-        ['key' => 'pinjaman',     'label' => 'Pinjaman Saya',       'icon' => 'swap',      'href' => null],
-        ['key' => 'riwayat',      'label' => 'Riwayat Saya',        'icon' => 'history',   'href' => null],
+        ['key' => 'ajukan',       'label' => 'Ajukan Peminjaman',   'icon' => 'plus',      'href' => 'ajukan.php'],
+        ['key' => 'pinjaman',     'label' => 'Pinjaman Saya',       'icon' => 'swap',      'href' => 'pinjaman.php'],
+        ['key' => 'riwayat',      'label' => 'Riwayat Saya',        'icon' => 'history',   'href' => 'riwayat.php'],
         ['key' => 'pengaturan',   'label' => 'Pengaturan',          'icon' => 'settings',  'href' => null],
     ];
 }
