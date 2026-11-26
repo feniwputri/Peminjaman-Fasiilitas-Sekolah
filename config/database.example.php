@@ -6,7 +6,7 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 
 define('USER_TABLE', 'users');
-define('USER_ID_COLUMN', 'id');
+define('USER_ID_COLUMN', 'id_user');
 define('USER_NAME_COLUMN', 'nama');
 define('USER_USERNAME_COLUMN', 'username');
 define('USER_PASSWORD_COLUMN', 'password');
