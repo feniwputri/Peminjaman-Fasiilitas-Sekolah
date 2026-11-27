@@ -1215,3 +1215,189 @@ input:focus {
 .chosen-item .pick-info { flex: 1; min-width: 0; }
 .picker-item.is-habis { opacity: .55; }
 .picker-empty { padding: 14px; color: var(--muted); font-size: 13.5px; text-align: center; }
+
+/* ---------- Form fasilitas yang lebih rapi ---------- */
+[hidden] { display: none !important; }
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    border: 0;
+}
+
+.field input,
+.field select,
+.field textarea,
+.variasi-row input {
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.form-section {
+    margin-bottom: 18px;
+    padding: 18px 20px 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.form-section-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.form-section-head h3 { margin: 0; font-size: 16px; }
+.form-section-head .hint { margin-top: 2px; }
+
+.step {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: #fff;
+    background: var(--green);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* Foto: dropzone */
+.dropzone {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0;
+    padding: 14px;
+    border: 2px dashed #b7dcc4;
+    border-radius: 14px;
+    background: #f7fbf8;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+}
+
+.dropzone:hover,
+.dropzone.is-drag { border-color: var(--green); background: #eef8f1; }
+.dropzone.is-dim { opacity: .45; }
+.input:focus-visible + .dropzone,
+.visually-hidden:focus-visible + .dropzone { outline: 3px solid rgba(22, 128, 60, .3); }
+
+.drop-preview {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 96px;
+    height: 96px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #e6f1e9;
+}
+
+.drop-preview img { width: 100%; height: 100%; object-fit: cover; }
+.drop-icon { color: #8fb39b; }
+.drop-icon .icon { width: 32px; height: 32px; }
+.drop-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.drop-text strong { overflow-wrap: anywhere; font-size: 14.5px; }
+.drop-text small { color: var(--muted); font-size: 12.5px; }
+
+/* Saklar variasi */
+.switch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.switch-track {
+    position: relative;
+    flex: none;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: #cbd8cf;
+    transition: background .2s ease;
+}
+
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    transition: transform .2s ease;
+}
+
+.switch input:checked + .switch-track { background: var(--green); }
+.switch input:checked + .switch-track::after { transform: translateX(18px); }
+.switch input:focus-visible + .switch-track { outline: 3px solid rgba(22, 128, 60, .3); }
+
+/* Baris variasi */
+.variasi-row {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr) minmax(0, .8fr) auto;
+    animation: baris-masuk .2s ease;
+}
+
+.variasi-list.is-simple .variasi-row { grid-template-columns: minmax(0, 240px); }
+.variasi-list.is-simple .field-budaya,
+.variasi-list.is-simple .field-ukuran { display: none; }
+
+.variasi-row.is-removing { opacity: 0; transform: scale(.98); transition: opacity .15s ease, transform .15s ease; }
+
+@keyframes baris-masuk {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.tambah-variasi { margin: 12px 0 0; }
+
+.icon-btn {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    margin: 0 0 1px;
+    padding: 0;
+    border: 1px solid #f3c0c0;
+    border-radius: 10px;
+    color: var(--red);
+    background: #fff;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.icon-btn:hover { background: var(--red-soft); }
+.icon-btn .icon { width: 16px; height: 16px; }
+
+/* Tombol simpan selalu terlihat */
+.sticky-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0 -4px;
+    padding: 14px 4px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff 28%);
+}
+
+@media (max-width: 640px) {
+    .dropzone { flex-direction: column; text-align: center; }
+    .variasi-row { grid-template-columns: 1fr 1fr; }
+    .variasi-list.is-simple .variasi-row { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .variasi-row, .switch-track, .switch-track::after, .dropzone { animation: none; transition: none; }
+}
