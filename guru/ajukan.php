@@ -24,11 +24,21 @@ $baris = $pdo->query(
      ORDER BY k.nama_kategori, f.nama_fasilitas, v.jenis_budaya, v.ukuran'
 )->fetchAll();
 
-$grup = [];
 $variasiById = [];
+$katalog = [];
 foreach ($baris as $row) {
-    $grup[(int) $row['id_fasilitas']][] = $row;
-    $variasiById[(int) $row['id_variasi']] = $row;
+    $idVariasi = (int) $row['id_variasi'];
+    $variasiById[$idVariasi] = $row;
+
+    $label = label_barang($row['nama_fasilitas'], $row['jenis_budaya'], $row['ukuran']);
+    $katalog[] = [
+        'id'       => $idVariasi,
+        'label'    => $label,
+        'kategori' => $row['nama_kategori'],
+        'stok'     => (int) $row['stok_tersedia'],
+        'foto'     => foto_url($row['foto']),
+        'cari'     => mb_strtolower($label . ' ' . $row['nama_kategori'] . ' ' . $row['merek'] . ' ' . $row['tipe']),
+    ];
 }
 
 /* ---------- Proses pengajuan ---------- */
@@ -187,52 +197,20 @@ layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
         </div>
 
         <h3 class="section-title">Pilih barang</h3>
-        <p class="hint">Isi jumlah pada barang yang ingin dipinjam, biarkan 0 untuk yang tidak dipilih.
+        <p class="hint">Cari barang, lalu klik Tambah. Hanya barang yang ditambahkan yang diajukan.
             Stok baru berkurang setelah admin menyetujui pengajuan.</p>
 
-        <?php if (count($grup) === 0): ?>
-            <p class="empty">Belum ada data fasilitas.</p>
-        <?php endif; ?>
+        <div class="picker">
+            <label class="search-box">
+                <?= icon('search') ?>
+                <input type="search" id="cariBarang" placeholder="Cari barang, mis. laptop atau pakaian tari..."
+                       autocomplete="off" aria-label="Cari barang">
+            </label>
+            <ul class="picker-results" id="hasilCari" aria-live="polite"></ul>
+        </div>
 
-        <?php foreach ($grup as $daftar): ?>
-            <?php
-            $pertama = $daftar[0];
-            $foto = foto_url($pertama['foto']);
-            $detail = trim(((string) $pertama['merek']) . ' ' . ((string) $pertama['tipe']));
-            ?>
-            <div class="pick-group">
-                <div class="pick-head">
-                    <?php if ($foto !== null): ?>
-                        <img class="thumb" src="<?= e($foto) ?>" alt="">
-                    <?php else: ?>
-                        <span class="thumb thumb-empty"><?= icon('box') ?></span>
-                    <?php endif; ?>
-                    <div>
-                        <strong><?= e($pertama['nama_fasilitas']) ?></strong>
-                        <small><?= e($pertama['nama_kategori']) ?><?= $detail !== '' ? ' · ' . e($detail) : '' ?></small>
-                    </div>
-                </div>
-
-                <?php foreach ($daftar as $v): ?>
-                    <?php
-                    $idVariasi = (int) $v['id_variasi'];
-                    $tersedia = (int) $v['stok_tersedia'];
-                    $namaVariasi = trim(((string) $v['jenis_budaya']) . ' ' . ((string) $v['ukuran']));
-                    ?>
-                    <div class="pick-row<?= $tersedia <= 0 ? ' is-habis' : '' ?>">
-                        <div class="pick-info">
-                            <span><?= $namaVariasi !== '' ? e($namaVariasi) : 'Standar' ?></span>
-                            <small><?= $tersedia > 0 ? angka($tersedia) . ' dari ' . angka((int) $v['stok_total']) . ' unit tersedia' : 'Stok habis' ?></small>
-                        </div>
-                        <input class="pick-qty" type="number" name="qty[<?= $idVariasi ?>]"
-                               min="0" max="<?= $tersedia ?>" step="1"
-                               value="<?= (int) ($qty[$idVariasi] ?? 0) ?>"
-                               aria-label="Jumlah <?= e(label_barang($v['nama_fasilitas'], $v['jenis_budaya'], $v['ukuran'])) ?>"
-                               <?= $tersedia <= 0 ? 'disabled' : '' ?>>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-        <?php endforeach; ?>
+        <h4 class="section-title">Barang dipilih <span class="muted" id="jumlahDipilih"></span></h4>
+        <ul class="chosen-list" id="daftarDipilih"></ul>
 
         <div class="form-actions">
             <button type="submit" class="btn-solid">Kirim Pengajuan</button>
@@ -241,8 +219,110 @@ layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
     </form>
 </section>
 
+<script type="application/json" id="dataKatalog"><?= json_encode($katalog, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<script type="application/json" id="dataAwal"><?= json_encode((object) $qty, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
 <script>
 (function () {
+    var katalog = JSON.parse(document.getElementById('dataKatalog').textContent);
+    var dipilih = {};
+    var awal = JSON.parse(document.getElementById('dataAwal').textContent);
+    var inputCari = document.getElementById('cariBarang');
+    var hasil = document.getElementById('hasilCari');
+    var daftar = document.getElementById('daftarDipilih');
+    var jumlahEl = document.getElementById('jumlahDipilih');
+
+    Object.keys(awal).forEach(function (id) { dipilih[id] = parseInt(awal[id], 10) || 1; });
+
+    function el(tag, kelas, teks) {
+        var e = document.createElement(tag);
+        if (kelas) { e.className = kelas; }
+        if (teks !== undefined) { e.textContent = teks; }
+        return e;
+    }
+
+    function thumb(item) {
+        if (item.foto) {
+            var img = el('img', 'thumb');
+            img.src = item.foto; img.alt = '';
+            return img;
+        }
+        return el('span', 'thumb thumb-empty', '');
+    }
+
+    function cariLagi() {
+        var kata = inputCari.value.trim().toLowerCase();
+        var cocok = katalog.filter(function (i) { return kata === '' || i.cari.indexOf(kata) !== -1; });
+        hasil.innerHTML = '';
+
+        if (cocok.length === 0) {
+            hasil.appendChild(el('li', 'picker-empty', 'Barang tidak ditemukan.'));
+            return;
+        }
+
+        cocok.slice(0, 30).forEach(function (item) {
+            var li = el('li', 'picker-item' + (item.stok <= 0 ? ' is-habis' : ''));
+            var info = el('div', 'pick-info');
+            info.appendChild(el('span', '', item.label));
+            info.appendChild(el('small', '', item.kategori + ' · ' + (item.stok > 0 ? item.stok + ' tersedia' : 'stok habis')));
+
+            var tombol = el('button', 'btn-outline btn-sm', dipilih[item.id] ? 'Ditambahkan' : 'Tambah');
+            tombol.type = 'button';
+            tombol.disabled = item.stok <= 0 || !!dipilih[item.id];
+            tombol.addEventListener('click', function () {
+                dipilih[item.id] = 1;
+                gambarDipilih();
+                cariLagi();
+            });
+
+            li.appendChild(thumb(item)); li.appendChild(info); li.appendChild(tombol);
+            hasil.appendChild(li);
+        });
+    }
+
+    function gambarDipilih() {
+        daftar.innerHTML = '';
+        var ids = Object.keys(dipilih);
+        jumlahEl.textContent = ids.length ? '(' + ids.length + ')' : '';
+
+        if (!ids.length) {
+            daftar.appendChild(el('li', 'picker-empty', 'Belum ada barang dipilih.'));
+            return;
+        }
+
+        ids.forEach(function (id) {
+            var item = katalog.filter(function (i) { return String(i.id) === String(id); })[0];
+            if (!item) { delete dipilih[id]; return; }
+
+            var li = el('li', 'chosen-item');
+            var info = el('div', 'pick-info');
+            info.appendChild(el('span', '', item.label));
+            info.appendChild(el('small', '', 'Maksimal ' + item.stok + ' unit'));
+
+            var qty = el('input', 'pick-qty');
+            qty.type = 'number'; qty.name = 'qty[' + item.id + ']';
+            qty.min = 1; qty.max = item.stok; qty.step = 1; qty.required = true;
+            qty.value = Math.min(dipilih[id], item.stok);
+            qty.setAttribute('aria-label', 'Jumlah ' + item.label);
+            qty.addEventListener('input', function () { dipilih[id] = parseInt(qty.value, 10) || 1; });
+
+            var hapus = el('button', 'btn-danger btn-sm', 'Hapus');
+            hapus.type = 'button';
+            hapus.addEventListener('click', function () {
+                delete dipilih[id];
+                gambarDipilih();
+                cariLagi();
+            });
+
+            li.appendChild(thumb(item)); li.appendChild(info); li.appendChild(qty); li.appendChild(hapus);
+            daftar.appendChild(li);
+        });
+    }
+
+    inputCari.addEventListener('input', cariLagi);
+    inputCari.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+    gambarDipilih();
+    cariLagi();
+
     var pinjam = document.getElementById('tanggal_pinjam');
     var kembali = document.getElementById('tanggal_kembali');
     pinjam.addEventListener('change', function () {

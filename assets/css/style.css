@@ -1186,3 +1186,32 @@ input:focus {
     .req-actions input[type="text"] { width: 100%; }
     .req-actions form { width: 100%; }
 }
+
+/* ---------- Pencarian barang & daftar terpilih ---------- */
+.picker-results,
+.chosen-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfdfb;
+}
+
+.picker-results { margin-top: 8px; max-height: 260px; overflow-y: auto; }
+
+.picker-item,
+.chosen-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef3ef;
+}
+
+.picker-item:last-child,
+.chosen-item:last-child { border-bottom: 0; }
+.picker-item .pick-info,
+.chosen-item .pick-info { flex: 1; min-width: 0; }
+.picker-item.is-habis { opacity: .55; }
+.picker-empty { padding: 14px; color: var(--muted); font-size: 13.5px; text-align: center; }
