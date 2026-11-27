@@ -161,6 +161,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$hariIniStr = $hariIni->format('Y-m-d');
+$besokStr = $hariIni->modify('+1 day')->format('Y-m-d');
+$nilaiPinjam = $tglPinjam !== '' ? $tglPinjam : $hariIniStr;
+$nilaiKembali = $tglKembali !== '' ? $tglKembali : $nilaiPinjam;
+
 layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
 ?>
 
@@ -173,48 +178,83 @@ layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
         </div>
     <?php endif; ?>
 
-    <form method="post" action="ajukan.php">
+    <form id="formAjukan" method="post" action="ajukan.php">
         <?= csrf_field() ?>
 
-        <div class="form-grid">
-            <div class="field">
-                <label for="tanggal_pinjam">Tanggal pinjam <span class="req">*</span></label>
-                <input type="date" id="tanggal_pinjam" name="tanggal_pinjam" required
-                       min="<?= e($hariIni->format('Y-m-d')) ?>" value="<?= e($tglPinjam) ?>">
+        <div class="form-section">
+            <header class="form-section-head">
+                <span class="step">1</span>
+                <div>
+                    <h3>Jadwal peminjaman</h3>
+                    <p class="hint">Pilih tanggal pinjam dan tanggal barang dikembalikan (maksimal 30 hari).</p>
+                </div>
+            </header>
+
+            <div class="chips">
+                <button type="button" class="chip" data-tgl="<?= e($hariIniStr) ?>">Hari ini</button>
+                <button type="button" class="chip" data-tgl="<?= e($besokStr) ?>">Besok</button>
             </div>
 
-            <div class="field">
-                <label for="tanggal_kembali">Tanggal kembali <span class="req">*</span></label>
-                <input type="date" id="tanggal_kembali" name="tanggal_kembali" required
-                       min="<?= e($hariIni->format('Y-m-d')) ?>" value="<?= e($tglKembali) ?>">
+            <div class="form-grid">
+                <div class="field">
+                    <label for="tanggal_pinjam">Tanggal pinjam <span class="req">*</span></label>
+                    <input type="date" id="tanggal_pinjam" name="tanggal_pinjam" required
+                           min="<?= e($hariIniStr) ?>" value="<?= e($nilaiPinjam) ?>">
+                </div>
+
+                <div class="field">
+                    <label for="tanggal_kembali">Tanggal kembali <span class="req">*</span></label>
+                    <input type="date" id="tanggal_kembali" name="tanggal_kembali" required
+                           min="<?= e($nilaiPinjam) ?>" value="<?= e($nilaiKembali) ?>">
+                </div>
+            </div>
+            <p class="hint lama-pinjam" id="lamaPinjam"></p>
+        </div>
+
+        <div class="form-section">
+            <header class="form-section-head">
+                <span class="step">2</span>
+                <div>
+                    <h3>Barang yang dipinjam</h3>
+                    <p class="hint">Cari barang lalu klik Tambah. Stok baru berkurang setelah admin menyetujui.</p>
+                </div>
+            </header>
+
+            <div class="picker" id="picker">
+                <label class="search-box">
+                    <?= icon('search') ?>
+                    <input type="search" id="cariBarang" placeholder="Cari barang, mis. laptop atau pakaian tari..."
+                           autocomplete="off" aria-label="Cari barang">
+                </label>
+                <ul class="picker-results" id="hasilCari" aria-live="polite" hidden></ul>
             </div>
 
-            <div class="field field-full">
-                <label for="keperluan">Keperluan <span class="req">*</span></label>
+            <ul class="chosen-list" id="daftarDipilih"></ul>
+        </div>
+
+        <div class="form-section">
+            <header class="form-section-head">
+                <span class="step">3</span>
+                <div>
+                    <h3>Keperluan</h3>
+                    <p class="hint">Jelaskan singkat untuk apa barang dipakai.</p>
+                </div>
+            </header>
+
+            <div class="field">
                 <textarea id="keperluan" name="keperluan" maxlength="500" required
-                          placeholder="mis. Presentasi kegiatan kelas XI IPA 2"><?= e($keperluan) ?></textarea>
+                          placeholder="mis. Presentasi kegiatan kelas XI IPA 2"
+                          aria-label="Keperluan"><?= e($keperluan) ?></textarea>
+                <p class="hint counter"><span id="hitungKeperluan">0</span>/500</p>
             </div>
         </div>
 
-        <h3 class="section-title">Pilih barang</h3>
-        <p class="hint">Cari barang, lalu klik Tambah. Hanya barang yang ditambahkan yang diajukan.
-            Stok baru berkurang setelah admin menyetujui pengajuan.</p>
-
-        <div class="picker">
-            <label class="search-box">
-                <?= icon('search') ?>
-                <input type="search" id="cariBarang" placeholder="Cari barang, mis. laptop atau pakaian tari..."
-                       autocomplete="off" aria-label="Cari barang">
-            </label>
-            <ul class="picker-results" id="hasilCari" aria-live="polite"></ul>
-        </div>
-
-        <h4 class="section-title">Barang dipilih <span class="muted" id="jumlahDipilih"></span></h4>
-        <ul class="chosen-list" id="daftarDipilih"></ul>
-
-        <div class="form-actions">
-            <button type="submit" class="btn-solid">Kirim Pengajuan</button>
-            <a class="btn-outline" href="dashboard.php">Batal</a>
+        <div class="form-actions sticky-actions summary-bar">
+            <span class="summary" id="ringkasan">Belum ada barang dipilih</span>
+            <div class="summary-buttons">
+                <a class="btn-outline" href="dashboard.php">Batal</a>
+                <button type="submit" class="btn-solid" id="tombolKirim" disabled>Kirim Pengajuan</button>
+            </div>
         </div>
     </form>
 </section>
@@ -224,12 +264,16 @@ layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
 <script>
 (function () {
     var katalog = JSON.parse(document.getElementById('dataKatalog').textContent);
-    var dipilih = {};
     var awal = JSON.parse(document.getElementById('dataAwal').textContent);
+    var dipilih = {};
+    var baruId = null;
+
+    var picker = document.getElementById('picker');
     var inputCari = document.getElementById('cariBarang');
     var hasil = document.getElementById('hasilCari');
     var daftar = document.getElementById('daftarDipilih');
-    var jumlahEl = document.getElementById('jumlahDipilih');
+    var ringkasan = document.getElementById('ringkasan');
+    var tombolKirim = document.getElementById('tombolKirim');
 
     Object.keys(awal).forEach(function (id) { dipilih[id] = parseInt(awal[id], 10) || 1; });
 
@@ -240,97 +284,212 @@ layout_start('Ajukan Peminjaman', 'ajukan', 'guru');
         return e;
     }
 
+    function cariItem(id) {
+        return katalog.filter(function (i) { return String(i.id) === String(id); })[0];
+    }
+
     function thumb(item) {
         if (item.foto) {
             var img = el('img', 'thumb');
-            img.src = item.foto; img.alt = '';
+            img.src = item.foto;
+            img.alt = '';
             return img;
         }
         return el('span', 'thumb thumb-empty', '');
     }
 
+    function tutupHasil() { hasil.hidden = true; }
+
+    function tambahItem(item) {
+        dipilih[item.id] = 1;
+        baruId = String(item.id);
+        inputCari.value = '';
+        tutupHasil();
+        gambarDipilih();
+    }
+
     function cariLagi() {
         var kata = inputCari.value.trim().toLowerCase();
         var cocok = katalog.filter(function (i) { return kata === '' || i.cari.indexOf(kata) !== -1; });
+        var batas = kata === '' ? 8 : 30;
         hasil.innerHTML = '';
 
         if (cocok.length === 0) {
             hasil.appendChild(el('li', 'picker-empty', 'Barang tidak ditemukan.'));
-            return;
         }
 
-        cocok.slice(0, 30).forEach(function (item) {
+        cocok.slice(0, batas).forEach(function (item) {
+            var sudah = !!dipilih[item.id];
             var li = el('li', 'picker-item' + (item.stok <= 0 ? ' is-habis' : ''));
             var info = el('div', 'pick-info');
             info.appendChild(el('span', '', item.label));
             info.appendChild(el('small', '', item.kategori + ' · ' + (item.stok > 0 ? item.stok + ' tersedia' : 'stok habis')));
 
-            var tombol = el('button', 'btn-outline btn-sm', dipilih[item.id] ? 'Ditambahkan' : 'Tambah');
+            var tombol = el('button', 'btn-outline btn-sm', sudah ? 'Ditambahkan' : 'Tambah');
             tombol.type = 'button';
-            tombol.disabled = item.stok <= 0 || !!dipilih[item.id];
-            tombol.addEventListener('click', function () {
-                dipilih[item.id] = 1;
-                gambarDipilih();
-                cariLagi();
-            });
+            tombol.disabled = item.stok <= 0 || sudah;
+            tombol.addEventListener('click', function () { tambahItem(item); });
 
-            li.appendChild(thumb(item)); li.appendChild(info); li.appendChild(tombol);
+            li.appendChild(thumb(item));
+            li.appendChild(info);
+            li.appendChild(tombol);
             hasil.appendChild(li);
         });
+
+        if (kata === '' && cocok.length > batas) {
+            hasil.appendChild(el('li', 'picker-hint', 'Ketik nama barang untuk melihat ' + (cocok.length - batas) + ' lainnya.'));
+        }
+
+        hasil.hidden = false;
+    }
+
+    function atur(id, nilai) {
+        var item = cariItem(id);
+        if (!item) { return; }
+        dipilih[id] = Math.max(1, Math.min(item.stok, nilai || 1));
+        gambarDipilih();
     }
 
     function gambarDipilih() {
         daftar.innerHTML = '';
-        var ids = Object.keys(dipilih);
-        jumlahEl.textContent = ids.length ? '(' + ids.length + ')' : '';
+        var ids = Object.keys(dipilih).filter(function (id) {
+            if (!cariItem(id)) { delete dipilih[id]; return false; }
+            return true;
+        });
 
         if (!ids.length) {
-            daftar.appendChild(el('li', 'picker-empty', 'Belum ada barang dipilih.'));
-            return;
+            var kosong = el('li', 'chosen-empty', 'Belum ada barang. Cari dan tambahkan di kolom pencarian di atas.');
+            daftar.appendChild(kosong);
         }
 
-        ids.forEach(function (id) {
-            var item = katalog.filter(function (i) { return String(i.id) === String(id); })[0];
-            if (!item) { delete dipilih[id]; return; }
+        var totalUnit = 0;
 
-            var li = el('li', 'chosen-item');
+        ids.forEach(function (id) {
+            var item = cariItem(id);
+            dipilih[id] = Math.max(1, Math.min(item.stok, dipilih[id]));
+            totalUnit += dipilih[id];
+
+            var li = el('li', 'chosen-item' + (baruId === id ? ' is-new' : ''));
             var info = el('div', 'pick-info');
             info.appendChild(el('span', '', item.label));
-            info.appendChild(el('small', '', 'Maksimal ' + item.stok + ' unit'));
+            info.appendChild(el('small', '', 'Tersedia ' + item.stok + ' unit'));
 
-            var qty = el('input', 'pick-qty');
-            qty.type = 'number'; qty.name = 'qty[' + item.id + ']';
+            var stepper = el('div', 'stepper');
+            var kurang = el('button', '', '\u2212');
+            kurang.type = 'button';
+            kurang.setAttribute('aria-label', 'Kurangi jumlah');
+            kurang.disabled = dipilih[id] <= 1;
+            kurang.addEventListener('click', function () { atur(id, dipilih[id] - 1); });
+
+            var qty = el('input');
+            qty.type = 'number';
+            qty.name = 'qty[' + item.id + ']';
             qty.min = 1; qty.max = item.stok; qty.step = 1; qty.required = true;
-            qty.value = Math.min(dipilih[id], item.stok);
+            qty.value = dipilih[id];
             qty.setAttribute('aria-label', 'Jumlah ' + item.label);
-            qty.addEventListener('input', function () { dipilih[id] = parseInt(qty.value, 10) || 1; });
+            qty.addEventListener('change', function () { atur(id, parseInt(qty.value, 10)); });
 
-            var hapus = el('button', 'btn-danger btn-sm', 'Hapus');
+            var tambah = el('button', '', '+');
+            tambah.type = 'button';
+            tambah.setAttribute('aria-label', 'Tambah jumlah');
+            tambah.disabled = dipilih[id] >= item.stok;
+            tambah.addEventListener('click', function () { atur(id, dipilih[id] + 1); });
+
+            stepper.appendChild(kurang);
+            stepper.appendChild(qty);
+            stepper.appendChild(tambah);
+
+            var hapus = el('button', 'icon-btn', '');
             hapus.type = 'button';
+            hapus.title = 'Hapus barang';
+            hapus.setAttribute('aria-label', 'Hapus ' + item.label);
+            hapus.innerHTML = <?= json_encode(icon('x'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
             hapus.addEventListener('click', function () {
                 delete dipilih[id];
                 gambarDipilih();
-                cariLagi();
             });
 
-            li.appendChild(thumb(item)); li.appendChild(info); li.appendChild(qty); li.appendChild(hapus);
+            li.appendChild(thumb(item));
+            li.appendChild(info);
+            li.appendChild(stepper);
+            li.appendChild(hapus);
             daftar.appendChild(li);
         });
+
+        baruId = null;
+        ringkasan.textContent = ids.length
+            ? ids.length + ' barang · ' + totalUnit + ' unit'
+            : 'Belum ada barang dipilih';
+        tombolKirim.disabled = ids.length === 0;
     }
 
+    inputCari.addEventListener('focus', cariLagi);
     inputCari.addEventListener('input', cariLagi);
-    inputCari.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
-    gambarDipilih();
-    cariLagi();
+    inputCari.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { tutupHasil(); }
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            var pertama = hasil.querySelector('.picker-item button:not([disabled])');
+            if (pertama) { pertama.click(); }
+        }
+    });
+    document.addEventListener('click', function (e) {
+        if (!picker.contains(e.target)) { tutupHasil(); }
+    });
 
+    /* ----- Tanggal ----- */
     var pinjam = document.getElementById('tanggal_pinjam');
     var kembali = document.getElementById('tanggal_kembali');
+    var lama = document.getElementById('lamaPinjam');
+
+    function hitungLama() {
+        lama.classList.remove('is-warn');
+        if (!pinjam.value || !kembali.value) { lama.textContent = ''; return; }
+        var hari = Math.round((new Date(kembali.value) - new Date(pinjam.value)) / 86400000) + 1;
+        if (hari < 1) {
+            lama.textContent = 'Tanggal kembali tidak boleh sebelum tanggal pinjam.';
+            lama.classList.add('is-warn');
+        } else if (hari > 31) {
+            lama.textContent = 'Lama peminjaman maksimal 30 hari.';
+            lama.classList.add('is-warn');
+        } else {
+            lama.textContent = 'Lama peminjaman: ' + hari + ' hari.';
+        }
+    }
+
     pinjam.addEventListener('change', function () {
         if (pinjam.value) {
             kembali.min = pinjam.value;
-            if (kembali.value && kembali.value < pinjam.value) { kembali.value = pinjam.value; }
+            if (!kembali.value || kembali.value < pinjam.value) { kembali.value = pinjam.value; }
         }
+        hitungLama();
     });
+    kembali.addEventListener('change', hitungLama);
+
+    document.querySelectorAll('.chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            pinjam.value = chip.dataset.tgl;
+            kembali.min = pinjam.value;
+            kembali.value = chip.dataset.tgl;
+            hitungLama();
+        });
+    });
+
+    /* ----- Keperluan & kirim ----- */
+    var teks = document.getElementById('keperluan');
+    var hitung = document.getElementById('hitungKeperluan');
+    function hitungTeks() { hitung.textContent = teks.value.length; }
+    teks.addEventListener('input', hitungTeks);
+
+    document.getElementById('formAjukan').addEventListener('submit', function () {
+        tombolKirim.disabled = true;
+        tombolKirim.textContent = 'Mengirim...';
+    });
+
+    hitungLama();
+    hitungTeks();
+    gambarDipilih();
+    tutupHasil();
 })();
 </script>
 

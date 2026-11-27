@@ -1401,3 +1401,123 @@ input:focus {
 @media (prefers-reduced-motion: reduce) {
     .variasi-row, .switch-track, .switch-track::after, .dropzone { animation: none; transition: none; }
 }
+
+/* ---------- Form ajukan peminjaman (guru) ---------- */
+.picker { position: relative; }
+
+.picker-results {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 20;
+    margin: 0;
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(20, 83, 45, .14);
+}
+
+.picker-hint { padding: 10px 14px; color: var(--muted); font-size: 12.5px; text-align: center; }
+
+.chosen-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+    border: 0;
+    background: transparent;
+}
+
+.chosen-list .chosen-item {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fbfdfb;
+}
+
+.chosen-list .chosen-item.is-new { animation: baris-masuk .25s ease; }
+
+.chosen-list .chosen-empty {
+    padding: 22px 14px;
+    border: 2px dashed #cfe3d5;
+    border-radius: 12px;
+    color: var(--muted);
+    font-size: 13.5px;
+    text-align: center;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    flex: none;
+    border: 1px solid #cfdcd2;
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.stepper button {
+    width: 34px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--green-dark);
+    background: #f1f8f3;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) { background: #dff0e5; }
+.stepper button:disabled { color: #a9bbb0; cursor: default; }
+
+.stepper input {
+    width: 52px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: center;
+    -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-outer-spin-button,
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
+.chip {
+    margin: 0;
+    padding: 6px 14px;
+    border: 1px solid #b7dcc4;
+    border-radius: 999px;
+    color: var(--green-dark);
+    background: #fff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.chip:hover { background: #eef8f1; }
+
+.lama-pinjam { margin-top: 10px; min-height: 18px; }
+.lama-pinjam.is-warn { color: var(--red); font-weight: 700; }
+.counter { text-align: right; }
+
+.summary-bar { align-items: center; justify-content: space-between; }
+.summary { color: var(--muted); font-size: 14px; font-weight: 700; }
+.summary-buttons { display: flex; gap: 10px; }
+.btn-solid:disabled { opacity: .5; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+    .chosen-list .chosen-item { flex-wrap: wrap; }
+    .summary-bar { flex-direction: column; align-items: stretch; }
+    .summary-buttons { justify-content: flex-end; }
+}
