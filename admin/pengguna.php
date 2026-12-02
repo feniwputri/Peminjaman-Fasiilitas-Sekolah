@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/auth.php';
+require_role('admin');
+
+require_once __DIR__ . '/../config/koneksi.php';
+require_once __DIR__ . '/../includes/layout.php';
+require_once __DIR__ . '/../includes/form.php';
+
+$cari = isset($_GET['q']) ? trim((string) $_GET['q']) : '';
+$peran = $_GET['peran'] ?? '';
+$peran = in_array($peran, ['admin', 'guru'], true) ? $peran : '';
+$idSaya = (int) $_SESSION['user']['id'];
+
+$sql = 'SELECT u.id_user, u.nama, u.username, u.role, u.created_at,
+               (SELECT COUNT(*) FROM peminjaman p WHERE p.id_user = u.id_user) AS jml_pinjam
+        FROM users u
+        WHERE 1 = 1';
+$params = [];
+
+if ($cari !== '') {
+    $sql .= ' AND (u.nama LIKE :q1 OR u.username LIKE :q2)';
+    $params['q1'] = $params['q2'] = '%' . $cari . '%';
+}
+if ($peran !== '') {
+    $sql .= ' AND u.role = :peran';
+    $params['peran'] = $peran;
+}
+
+$sql .= ' ORDER BY u.role, u.nama';
+
+$stmt = $pdo->prepare($sql);
+$stmt->execute($params);
+$daftar = $stmt->fetchAll();
+
+layout_start('Data Pengguna', 'pengguna', 'admin');
+echo flash_render();
+?>
+
+<section class="panel">
+    <div class="toolbar">
+        <form class="filters" method="get" action="pengguna.php">
+            <label class="search-box">
+                <?= icon('search') ?>
+                <input type="search" name="q" value="<?= e($cari) ?>" placeholder="Cari nama atau username..." autocomplete="off">
+            </label>
+            <select name="peran" aria-label="Filter peran" onchange="this.form.submit()">
+                <option value="">Semua peran</option>
+                <option value="admin"<?= $peran === 'admin' ? ' selected' : '' ?>>Admin</option>
+                <option value="guru"<?= $peran === 'guru' ? ' selected' : '' ?>>Guru</option>
+            </select>
+            <button type="submit" class="btn-outline">Cari</button>
+        </form>
+        <a class="btn-solid" href="pengguna_form.php"><?= icon('plus') ?> Tambah Pengguna</a>
+    </div>
+
+    <p class="hint">Akun guru dibuat oleh admin di halaman ini. Tidak ada pendaftaran mandiri di halaman login.</p>
+
+    <?php if (count($daftar) === 0): ?>
+        <p class="empty">Tidak ada pengguna yang cocok.</p>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Username</th>
+                        <th>Peran</th>
+                        <th>Peminjaman</th>
+                        <th>Dibuat</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($daftar as $row): ?>
+                        <?php $saya = (int) $row['id_user'] === $idSaya; ?>
+                        <tr>
+                            <td data-label="Nama">
+                                <strong><?= e($row['nama']) ?></strong>
+                                <?php if ($saya): ?><small class="muted">Akun kamu</small><?php endif; ?>
+                            </td>
+                            <td data-label="Username"><?= e($row['username']) ?></td>
+                            <td data-label="Peran">
+                                <span class="badge <?= $row['role'] === 'admin' ? 'badge-selesai' : 'badge-disetujui' ?>">
+                                    <?= $row['role'] === 'admin' ? 'Admin' : 'Guru' ?>
+                                </span>
+                            </td>
+                            <td data-label="Peminjaman"><?= angka((int) $row['jml_pinjam']) ?></td>
+                            <td data-label="Dibuat"><?= e(tgl_id($row['created_at'])) ?></td>
+                            <td data-label="Aksi">
+                                <div class="row-actions">
+                                    <a class="btn-outline btn-sm" href="pengguna_form.php?id=<?= (int) $row['id_user'] ?>">Edit</a>
+                                    <?php if (!$saya): ?>
+                                        <form method="post" action="pengguna_hapus.php"
+                                              onsubmit="return confirm('Hapus pengguna ini? Tindakan tidak dapat dibatalkan.');">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="id" value="<?= (int) $row['id_user'] ?>">
+                                            <button type="submit" class="btn-danger btn-sm">Hapus</button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<?php layout_end(); ?>
