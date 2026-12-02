@@ -12,11 +12,14 @@ admin menyetujui atau menolak, lalu mencatat pengembalian beserta kondisi barang
 - Persetujuan atau penolakan pengajuan (stok berkurang saat disetujui)
 - Pencatatan pengembalian per barang (baik, rusak ringan, rusak berat, hilang) dengan foto bukti
 - Riwayat peminjaman dan monitoring (peminjaman aktif, keterlambatan, barang bermasalah, stok)
+- Data pengguna: tambah akun guru atau admin, ubah data, reset password, dan hapus (hanya yang belum punya riwayat)
+- Pengaturan akun: ubah nama dan ganti password
 
 **Guru**
 - Dashboard ketersediaan fasilitas
 - Ajukan peminjaman (banyak barang dalam satu pengajuan)
 - Pinjaman aktif dan riwayat
+- Pengaturan akun: ubah nama dan ganti password
 
 ## Teknologi
 

@@ -16,8 +16,8 @@ function menu_items(string $role): array
             ['key' => 'peminjaman', 'label' => 'Peminjaman',           'icon' => 'swap',      'href' => 'peminjaman.php'],
             ['key' => 'riwayat',    'label' => 'Riwayat Peminjaman',   'icon' => 'history',   'href' => 'riwayat.php'],
             ['key' => 'monitoring', 'label' => 'Monitoring Fasilitas', 'icon' => 'monitor',   'href' => 'monitoring.php'],
-            ['key' => 'pengguna',   'label' => 'Data Pengguna',        'icon' => 'users',     'href' => null],
-            ['key' => 'pengaturan', 'label' => 'Pengaturan',           'icon' => 'settings',  'href' => null],
+            ['key' => 'pengguna',   'label' => 'Data Pengguna',        'icon' => 'users',     'href' => 'pengguna.php'],
+            ['key' => 'pengaturan', 'label' => 'Pengaturan',           'icon' => 'settings',  'href' => 'pengaturan.php'],
         ];
     }
 
@@ -27,7 +27,7 @@ function menu_items(string $role): array
         ['key' => 'ajukan',       'label' => 'Ajukan Peminjaman',   'icon' => 'plus',      'href' => 'ajukan.php'],
         ['key' => 'pinjaman',     'label' => 'Pinjaman Saya',       'icon' => 'swap',      'href' => 'pinjaman.php'],
         ['key' => 'riwayat',      'label' => 'Riwayat Saya',        'icon' => 'history',   'href' => 'riwayat.php'],
-        ['key' => 'pengaturan',   'label' => 'Pengaturan',          'icon' => 'settings',  'href' => null],
+        ['key' => 'pengaturan',   'label' => 'Pengaturan',          'icon' => 'settings',  'href' => 'pengaturan.php'],
     ];
 }
 
