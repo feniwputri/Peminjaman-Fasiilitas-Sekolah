@@ -30,6 +30,8 @@ CREATE TABLE users (
     username VARCHAR(50) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     role ENUM('admin', 'guru') NOT NULL DEFAULT 'guru',
+    -- 1 = bisa login, 0 = dinonaktifkan (riwayat peminjaman tetap tersimpan).
+    aktif TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -86,10 +88,12 @@ CREATE TABLE peminjaman (
     tanggal_pinjam DATE NOT NULL,
     tanggal_kembali DATE NOT NULL,
     keperluan TEXT NOT NULL,
-    status ENUM('menunggu', 'disetujui', 'ditolak', 'selesai')
+    status ENUM('menunggu', 'disetujui', 'ditolak', 'selesai', 'dibatalkan')
       NOT NULL DEFAULT 'menunggu',
     tanggal_persetujuan DATETIME NULL,
     catatan_admin TEXT NULL,
+    -- Waktu terakhir guru mengubah pengajuan (NULL = tidak pernah diubah).
+    diubah_at DATETIME NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_peminjaman_guru
       FOREIGN KEY (id_user) REFERENCES users(id_user)
