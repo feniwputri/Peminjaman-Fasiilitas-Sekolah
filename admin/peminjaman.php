@@ -10,6 +10,8 @@ require_once __DIR__ . '/../includes/form.php';
 require_once __DIR__ . '/../includes/peminjaman.php';
 
 $status = ($_GET['status'] ?? 'menunggu') === 'disetujui' ? 'disetujui' : 'menunggu';
+$hariIni = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+$besok = (new DateTimeImmutable($hariIni))->modify('+1 day')->format('Y-m-d');
 
 $hitung = ['menunggu' => 0, 'disetujui' => 0];
 foreach ($pdo->query("SELECT status, COUNT(*) AS n FROM peminjaman WHERE status IN ('menunggu','disetujui') GROUP BY status") as $row) {
@@ -17,22 +19,44 @@ foreach ($pdo->query("SELECT status, COUNT(*) AS n FROM peminjaman WHERE status 
 }
 
 $stmt = $pdo->prepare(
-    'SELECT p.id_peminjaman, p.tanggal_pengajuan, p.tanggal_pinjam, p.tanggal_kembali, p.keperluan, u.nama
+    'SELECT p.id_peminjaman, p.tanggal_pengajuan, p.tanggal_pinjam, p.tanggal_kembali, p.keperluan, p.diubah_at, u.nama
      FROM peminjaman p
      JOIN users u ON u.id_user = p.id_user
      WHERE p.status = :status
-     ORDER BY p.tanggal_pengajuan ASC'
+     ORDER BY CASE WHEN p.tanggal_pinjam < CURDATE() THEN 0 WHEN p.tanggal_pinjam = CURDATE() THEN 1 ELSE 2 END,
+              p.tanggal_pinjam ASC, p.tanggal_pengajuan ASC'
 );
 $stmt->execute(['status' => $status]);
 $daftar = $stmt->fetchAll();
 
 $detail = ambil_detail_peminjaman($pdo, array_map(static fn(array $r): int => (int) $r['id_peminjaman'], $daftar));
+$jumlahLewat = 0;
+$jumlahMendesak = 0;
+if ($status === 'menunggu') {
+    foreach ($daftar as $pengajuan) {
+        if ($pengajuan['tanggal_pinjam'] < $hariIni) {
+            $jumlahLewat++;
+        } elseif ($pengajuan['tanggal_pinjam'] <= $besok) {
+            $jumlahMendesak++;
+        }
+    }
+}
 
 layout_start('Peminjaman', 'peminjaman', 'admin');
 echo flash_render();
 ?>
 
 <section class="panel">
+    <?php if ($status === 'menunggu' && $jumlahLewat > 0): ?>
+        <div class="alert alert-error" role="alert">
+            Perhatian: ada <?= angka($jumlahLewat) ?> pengajuan yang tanggal mulai peminjamannya sudah lewat. Periksa dan tindak lanjuti; pengajuan ini tidak dapat disetujui.
+        </div>
+    <?php elseif ($status === 'menunggu' && $jumlahMendesak > 0): ?>
+        <div class="alert alert-info" role="status">
+            Ada <?= angka($jumlahMendesak) ?> pengajuan yang tanggal peminjamannya hari ini atau besok. Prioritaskan untuk diperiksa.
+        </div>
+    <?php endif; ?>
+
     <nav class="tabs" aria-label="Filter status">
         <a class="tab<?= $status === 'menunggu' ? ' is-active' : '' ?>" href="peminjaman.php?status=menunggu">
             Menunggu persetujuan (<?= angka($hitung['menunggu']) ?>)
@@ -52,6 +76,8 @@ echo flash_render();
         <?php
         $idPeminjaman = (int) $row['id_peminjaman'];
         $telat = $status === 'disetujui' ? hari_terlambat((string) $row['tanggal_kembali']) : 0;
+        $tanggalSudahLewat = $status === 'menunggu' && $row['tanggal_pinjam'] < $hariIni;
+        $tanggalMendesak = $status === 'menunggu' && !$tanggalSudahLewat && $row['tanggal_pinjam'] <= $besok;
         ?>
         <article class="req-card">
             <div class="req-head">
@@ -60,9 +86,18 @@ echo flash_render();
                     <p class="req-meta">
                         Diajukan <?= e(tgl_id($row['tanggal_pengajuan'])) ?> ·
                         Pinjam <?= e(tgl_id($row['tanggal_pinjam'])) ?> s/d <?= e(tgl_id($row['tanggal_kembali'])) ?>
+                        <?php if ($row['diubah_at'] !== null): ?>
+                            · <strong>Diubah guru <?= e(tgl_id($row['diubah_at'])) ?></strong>
+                        <?php endif; ?>
                     </p>
                 </div>
-                <?= badge_status($status) ?>
+                <?php if ($tanggalSudahLewat): ?>
+                    <span class="badge badge-ditolak">Lewat tanggal mulai</span>
+                <?php elseif ($tanggalMendesak): ?>
+                    <span class="badge badge-menunggu">Segera diproses</span>
+                <?php else: ?>
+                    <?= badge_status($status) ?>
+                <?php endif; ?>
             </div>
 
             <p class="req-keperluan"><?= e($row['keperluan']) ?></p>
@@ -79,17 +114,23 @@ echo flash_render();
 
             <div class="req-actions">
                 <?php if ($status === 'menunggu'): ?>
-                    <form method="post" action="peminjaman_proses.php">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="id" value="<?= $idPeminjaman ?>">
-                        <input type="hidden" name="aksi" value="setujui">
-                        <button type="submit" class="btn-solid btn-sm"
-                                onclick="return confirm('Setujui pengajuan ini? Stok akan langsung dikurangi.');">Setujui</button>
-                    </form>
+                    <?php if ($tanggalSudahLewat): ?>
+                        <p class="late-note">Tanggal mulai peminjaman sudah lewat. Pengajuan tidak dapat disetujui; hubungi guru untuk mengajukan tanggal baru.</p>
+                    <?php else: ?>
+                        <form method="post" action="peminjaman_proses.php">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="id" value="<?= $idPeminjaman ?>">
+                            <input type="hidden" name="aksi" value="setujui">
+                            <input type="hidden" name="versi" value="<?= e((string) ($row['diubah_at'] ?? '')) ?>">
+                            <button type="submit" class="btn-solid btn-sm"
+                                    onclick="return confirm('Setujui pengajuan ini? Stok akan langsung dikurangi.');">Setujui</button>
+                        </form>
+                    <?php endif; ?>
                     <form method="post" action="peminjaman_proses.php">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= $idPeminjaman ?>">
                         <input type="hidden" name="aksi" value="tolak">
+                        <input type="hidden" name="versi" value="<?= e((string) ($row['diubah_at'] ?? '')) ?>">
                         <input type="text" name="catatan" maxlength="500" required placeholder="Alasan penolakan"
                                aria-label="Alasan penolakan">
                         <button type="submit" class="btn-danger btn-sm">Tolak</button>

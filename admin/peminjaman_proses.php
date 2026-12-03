@@ -20,6 +20,7 @@ if (!csrf_valid()) {
 $id = (int) post_str('id');
 $aksi = post_str('aksi');
 $catatan = post_str('catatan');
+$versi = post_str('versi');
 $idAdmin = (int) $_SESSION['user']['id'];
 
 if (!in_array($aksi, ['setujui', 'tolak'], true) || $id <= 0) {
@@ -38,15 +39,30 @@ if (mb_strlen($catatan) > 500) {
 try {
     $pdo->beginTransaction();
 
-    $stmt = $pdo->prepare('SELECT status FROM peminjaman WHERE id_peminjaman = :id FOR UPDATE');
+    $stmt = $pdo->prepare('SELECT status, diubah_at, tanggal_pinjam, tanggal_kembali FROM peminjaman WHERE id_peminjaman = :id FOR UPDATE');
     $stmt->execute(['id' => $id]);
-    $status = $stmt->fetchColumn();
+    $baris = $stmt->fetch();
 
-    if ($status !== 'menunggu') {
+    if (!$baris || $baris['status'] !== 'menunggu') {
         throw new DomainException('Pengajuan tidak ditemukan atau sudah diproses.');
     }
 
+    // Guru boleh mengubah pengajuan selama masih menunggu. Bila isinya berubah sejak admin
+    // membuka halaman, minta admin memeriksa ulang agar yang disetujui sama dengan yang dilihat.
+    if ($versi !== (string) ($baris['diubah_at'] ?? '')) {
+        throw new DomainException('Pengajuan ini baru saja diubah oleh guru. Periksa isi terbarunya, lalu proses lagi.');
+    }
+
     if ($aksi === 'setujui') {
+        // Cegah persetujuan untuk pengajuan yang tanggal mulai peminjamannya sudah lewat.
+        $hariIni = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+        if ((string) $baris['tanggal_pinjam'] < $hariIni) {
+            throw new DomainException(
+                'Pengajuan tidak dapat disetujui karena tanggal mulai peminjaman ('
+                . tgl_id($baris['tanggal_pinjam']) . ') sudah lewat. Minta guru mengajukan tanggal baru.'
+            );
+        }
+
         $stmt = $pdo->prepare(
             'SELECT id_variasi, jumlah FROM detail_peminjaman
              WHERE id_peminjaman = :id ORDER BY id_variasi'
@@ -55,10 +71,22 @@ try {
         $items = $stmt->fetchAll();
 
         $kunci = $pdo->prepare(
-            'SELECT v.stok_tersedia, f.nama_fasilitas, v.jenis_budaya, v.ukuran
+            'SELECT v.stok_tersedia, v.stok_total, f.nama_fasilitas, v.jenis_budaya, v.ukuran
              FROM variasi_fasilitas v
              JOIN fasilitas f ON f.id_fasilitas = v.id_fasilitas
              WHERE v.id_variasi = :v FOR UPDATE'
+        );
+        // Hitung hanya peminjaman yang sudah disetujui dan tanggalnya bertabrakan.
+        // Pengajuan berstatus menunggu sengaja tidak ikut dihitung.
+        $cekPeriode = $pdo->prepare(
+            "SELECT COALESCE(SUM(d.jumlah), 0)
+             FROM peminjaman p
+             JOIN detail_peminjaman d ON d.id_peminjaman = p.id_peminjaman
+             WHERE d.id_variasi = :variasi
+               AND p.status = 'disetujui'
+               AND p.id_peminjaman <> :id
+               AND p.tanggal_pinjam <= :tanggal_kembali
+               AND p.tanggal_kembali >= :tanggal_pinjam"
         );
         $kurangi = $pdo->prepare(
             'UPDATE variasi_fasilitas SET stok_tersedia = stok_tersedia - :j WHERE id_variasi = :v'
@@ -69,7 +97,29 @@ try {
             $stok = $kunci->fetch();
             $jumlah = (int) $item['jumlah'];
 
-            if (!$stok || (int) $stok['stok_tersedia'] < $jumlah) {
+            if (!$stok) {
+                throw new DomainException('Data barang tidak ditemukan. Muat ulang halaman dan coba lagi.');
+            }
+
+            $cekPeriode->execute([
+                'variasi' => $item['id_variasi'],
+                'id' => $id,
+                'tanggal_pinjam' => $baris['tanggal_pinjam'],
+                'tanggal_kembali' => $baris['tanggal_kembali'],
+            ]);
+            $dipakaiPadaPeriode = (int) $cekPeriode->fetchColumn();
+            $stokTotal = (int) $stok['stok_total'];
+            if ($dipakaiPadaPeriode + $jumlah > $stokTotal) {
+                $label = label_barang($stok['nama_fasilitas'], $stok['jenis_budaya'], $stok['ukuran']);
+                $tersisaPeriode = max(0, $stokTotal - $dipakaiPadaPeriode);
+                throw new DomainException(
+                    "Peringatan: stok $label untuk tanggal "
+                    . tgl_id($baris['tanggal_pinjam']) . ' sampai ' . tgl_id($baris['tanggal_kembali'])
+                    . " hanya tersedia $tersisaPeriode unit. Sudah ada peminjaman lain yang disetujui pada periode tersebut."
+                );
+            }
+
+            if ((int) $stok['stok_tersedia'] < $jumlah) {
                 $label = $stok
                     ? label_barang($stok['nama_fasilitas'], $stok['jenis_budaya'], $stok['ukuran'])
                     : 'barang';
