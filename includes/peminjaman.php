@@ -3,6 +3,12 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/form.php';
+require_once __DIR__ . '/upload.php';
+
+/** Dilempar saat pengajuan sudah diproses admin sehingga tidak boleh diubah lagi. */
+final class PengajuanSudahDiproses extends DomainException
+{
+}
 
 /** Zona waktu sekolah (WIB, Pontianak) untuk perbandingan tanggal. */
 function hari_ini_date(): DateTimeImmutable
@@ -21,6 +27,142 @@ function parse_tanggal(string $nilai): ?DateTimeImmutable
     }
 
     return $tanggal;
+}
+
+/**
+ * Semua variasi barang untuk form pengajuan.
+ * Mengembalikan ['variasiById' => [...], 'katalog' => [...]] (katalog dikirim ke JavaScript).
+ */
+function katalog_barang(PDO $pdo): array
+{
+    $baris = $pdo->query(
+        'SELECT v.id_variasi, v.jenis_budaya, v.ukuran, v.stok_tersedia, v.stok_total,
+                f.id_fasilitas, f.nama_fasilitas, f.merek, f.tipe, f.foto, k.nama_kategori
+         FROM variasi_fasilitas v
+         JOIN fasilitas f ON f.id_fasilitas = v.id_fasilitas
+         JOIN kategori k ON k.id_kategori = f.id_kategori
+         ORDER BY k.nama_kategori, f.nama_fasilitas, v.jenis_budaya, v.ukuran'
+    )->fetchAll();
+
+    $variasiById = [];
+    $katalog = [];
+    foreach ($baris as $row) {
+        $idVariasi = (int) $row['id_variasi'];
+        $variasiById[$idVariasi] = $row;
+
+        $label = label_barang($row['nama_fasilitas'], $row['jenis_budaya'], $row['ukuran']);
+        $katalog[] = [
+            'id'       => $idVariasi,
+            'label'    => $label,
+            'kategori' => $row['nama_kategori'],
+            'stok'     => (int) $row['stok_tersedia'],
+            'foto'     => foto_url($row['foto']),
+            'cari'     => mb_strtolower($label . ' ' . $row['nama_kategori'] . ' ' . $row['merek'] . ' ' . $row['tipe']),
+        ];
+    }
+
+    return ['variasiById' => $variasiById, 'katalog' => $katalog];
+}
+
+/** Baca isian form pengajuan dari $_POST (dipakai form ajukan dan form ubah). */
+function baca_input_pengajuan(): array
+{
+    $qty = [];
+    $kiriman = $_POST['qty'] ?? [];
+    if (is_array($kiriman)) {
+        foreach ($kiriman as $idVariasi => $jumlah) {
+            if (is_scalar($jumlah) && ctype_digit(trim((string) $jumlah)) && (int) $jumlah > 0) {
+                $qty[(int) $idVariasi] = (int) $jumlah;
+            }
+        }
+    }
+
+    return [
+        'tanggal_pinjam'  => post_str('tanggal_pinjam'),
+        'tanggal_kembali' => post_str('tanggal_kembali'),
+        'keperluan'       => post_str('keperluan'),
+        'qty'             => $qty,
+    ];
+}
+
+/** Daftar pesan galat untuk isian pengajuan; kosong bila valid. */
+function validasi_pengajuan(array $input, array $variasiById, DateTimeImmutable $hariIni): array
+{
+    $errors = [];
+    $dPinjam = parse_tanggal($input['tanggal_pinjam']);
+    $dKembali = parse_tanggal($input['tanggal_kembali']);
+
+    if ($dPinjam === null || $dKembali === null) {
+        $errors[] = 'Tanggal pinjam dan tanggal kembali wajib diisi dengan benar.';
+    } else {
+        if ($dPinjam < $hariIni) {
+            $errors[] = 'Tanggal pinjam tidak boleh sebelum hari ini.';
+        }
+        if ($dKembali < $dPinjam) {
+            $errors[] = 'Tanggal kembali tidak boleh sebelum tanggal pinjam.';
+        }
+        if ($dPinjam <= $dKembali && $dPinjam->modify('+30 days') < $dKembali) {
+            $errors[] = 'Lama peminjaman maksimal 30 hari.';
+        }
+    }
+
+    if ($input['keperluan'] === '' || mb_strlen($input['keperluan']) > 500) {
+        $errors[] = 'Keperluan wajib diisi (maksimal 500 karakter).';
+    }
+
+    if (count($input['qty']) === 0) {
+        $errors[] = 'Pilih minimal satu barang dengan jumlah lebih dari 0.';
+    }
+    foreach (array_keys($input['qty']) as $idVariasi) {
+        if (!isset($variasiById[$idVariasi])) {
+            $errors[] = 'Ada barang yang tidak dikenali. Silakan muat ulang halaman.';
+            break;
+        }
+    }
+
+    return $errors;
+}
+
+/**
+ * Kunci baris stok lalu pastikan stok cukup untuk semua barang.
+ * Harus dipanggil di dalam transaksi. Melempar DomainException bila stok kurang.
+ */
+function kunci_dan_cek_stok(PDO $pdo, array $qty, array $variasiById): void
+{
+    $ids = array_keys($qty);
+    sort($ids);
+    $placeholder = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = $pdo->prepare(
+        "SELECT id_variasi, stok_tersedia FROM variasi_fasilitas
+         WHERE id_variasi IN ($placeholder) ORDER BY id_variasi FOR UPDATE"
+    );
+    $stmt->execute($ids);
+    $stokSekarang = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $stokSekarang[(int) $row['id_variasi']] = (int) $row['stok_tersedia'];
+    }
+
+    foreach ($qty as $idVariasi => $jumlah) {
+        $info = $variasiById[$idVariasi];
+        $label = label_barang($info['nama_fasilitas'], $info['jenis_budaya'], $info['ukuran']);
+
+        if (($stokSekarang[$idVariasi] ?? 0) < $jumlah) {
+            throw new DomainException(
+                "Stok $label tinggal " . ($stokSekarang[$idVariasi] ?? 0) . " unit, tidak cukup untuk $jumlah unit."
+            );
+        }
+    }
+}
+
+/** Isi detail_peminjaman untuk satu pengajuan (di dalam transaksi). */
+function simpan_detail_pengajuan(PDO $pdo, int $idPeminjaman, array $qty): void
+{
+    $detail = $pdo->prepare(
+        'INSERT INTO detail_peminjaman (id_peminjaman, id_variasi, jumlah) VALUES (:p, :v, :j)'
+    );
+    foreach ($qty as $idVariasi => $jumlah) {
+        $detail->execute(['p' => $idPeminjaman, 'v' => $idVariasi, 'j' => $jumlah]);
+    }
 }
 
 /**
@@ -85,6 +227,17 @@ function daftar_pinjaman_html(array $rows, string $kosong): string
                         <?php endif; ?>
                     </span>
                     <?= badge_status((string) $row['status']) ?>
+                    <?php if ($row['status'] === 'menunggu'): ?>
+                        <div class="row-actions">
+                            <a class="btn-outline btn-sm" href="ajukan_edit.php?id=<?= (int) $row['id_peminjaman'] ?>">Ubah</a>
+                            <form method="post" action="pinjaman_batal.php"
+                                  onsubmit="return confirm('Batalkan pengajuan ini? Pengajuan tidak akan diproses admin.');">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int) $row['id_peminjaman'] ?>">
+                                <button type="submit" class="btn-danger btn-sm">Batalkan</button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </li>
         <?php endforeach; ?>
