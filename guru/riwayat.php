@@ -8,7 +8,7 @@ require_once __DIR__ . '/../config/koneksi.php';
 require_once __DIR__ . '/../includes/layout.php';
 require_once __DIR__ . '/../includes/peminjaman.php';
 
-$rows = ambil_peminjaman_guru($pdo, (int) $_SESSION['user']['id'], ['selesai', 'ditolak']);
+$rows = ambil_peminjaman_guru($pdo, (int) $_SESSION['user']['id'], ['selesai', 'ditolak', 'dibatalkan']);
 
 layout_start('Riwayat Saya', 'riwayat', 'guru');
 ?>
@@ -17,7 +17,7 @@ layout_start('Riwayat Saya', 'riwayat', 'guru');
     <header class="panel-head">
         <div>
             <h3>Riwayat Peminjaman</h3>
-            <span class="panel-note">Pengajuan yang sudah selesai atau ditolak</span>
+            <span class="panel-note">Pengajuan yang sudah selesai, ditolak, atau dibatalkan</span>
         </div>
     </header>
 

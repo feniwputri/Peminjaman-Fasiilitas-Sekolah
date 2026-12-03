@@ -650,6 +650,7 @@ input:focus {
 .badge-disetujui { color: #065f46; background: var(--green-soft); }
 .badge-ditolak   { color: #991b1b; background: var(--red-soft); }
 .badge-selesai   { color: #374151; background: #e5e7eb; }
+.badge-dibatalkan { color: #6b7280; background: #f3f4f6; }
 .badge-ada       { color: #065f46; background: var(--green-soft); }
 .badge-menipis   { color: #92400e; background: var(--amber-soft); }
 .badge-habis     { color: #991b1b; background: var(--red-soft); }
@@ -942,6 +943,7 @@ input:focus {
    Form, tombol aksi, dan komponen halaman CRUD
    ===================================================== */
 .alert-success { color: #065f46; background: var(--green-soft); }
+.alert-info { color: #1e3a8a; background: #e0ecff; }
 
 .toolbar {
     display: flex;
@@ -1521,3 +1523,8 @@ input:focus {
     .summary-bar { flex-direction: column; align-items: stretch; }
     .summary-buttons { justify-content: flex-end; }
 }
+
+/* Akun nonaktif di Data Pengguna */
+.data-table tr.is-nonaktif td:not(:last-child) { color: var(--muted); }
+.data-table tr.is-nonaktif td strong { font-weight: 600; }
+.loan-meta .btn-sm { white-space: nowrap; }

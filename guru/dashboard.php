@@ -12,13 +12,13 @@ $namaGuru = (string) $_SESSION['user']['nama'];
 
 /* ---------- Ringkasan pengajuan milik guru ---------- */
 
-$statusCount = ['menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'selesai' => 0];
+$statusCount = ['menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'selesai' => 0, 'dibatalkan' => 0];
 $stmt = $pdo->prepare('SELECT status, COUNT(*) AS jumlah FROM peminjaman WHERE id_user = :id GROUP BY status');
 $stmt->execute(['id' => $idUser]);
 foreach ($stmt->fetchAll() as $row) {
     $statusCount[$row['status']] = (int) $row['jumlah'];
 }
-$totalPengajuan = array_sum($statusCount);
+$totalPengajuan = array_sum($statusCount) - $statusCount['dibatalkan'];
 
 /* ---------- Ketersediaan fasilitas ---------- */
 

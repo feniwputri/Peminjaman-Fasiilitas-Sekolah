@@ -20,11 +20,11 @@ $unitTersedia = (int) $stok['tersedia'];
 $unitDipinjam = max(0, $unitTotal - $unitTersedia);
 $persenTersedia = persen($unitTersedia, $unitTotal);
 
-$statusCount = ['menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'selesai' => 0];
+$statusCount = ['menunggu' => 0, 'disetujui' => 0, 'ditolak' => 0, 'selesai' => 0, 'dibatalkan' => 0];
 foreach ($pdo->query('SELECT status, COUNT(*) AS jumlah FROM peminjaman GROUP BY status') as $row) {
     $statusCount[$row['status']] = (int) $row['jumlah'];
 }
-$totalPeminjaman = array_sum($statusCount);
+$totalPeminjaman = array_sum($statusCount) - $statusCount['dibatalkan'];
 
 $bermasalah = (int) $pdo->query(
     "SELECT COUNT(*) FROM detail_pengembalian WHERE kondisi <> 'baik'"

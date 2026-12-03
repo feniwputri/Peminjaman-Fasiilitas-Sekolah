@@ -54,6 +54,7 @@ function badge_status(string $status): string
         'disetujui' => 'Disetujui',
         'ditolak'   => 'Ditolak',
         'selesai'   => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
     ][$status] ?? ucfirst($status);
 
     $class = preg_match('/^[a-z]+$/', $status) ? $status : 'selesai';

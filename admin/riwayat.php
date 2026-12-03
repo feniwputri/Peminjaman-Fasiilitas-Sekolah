@@ -17,7 +17,7 @@ $sql = "SELECT p.id_peminjaman, p.tanggal_pinjam, p.tanggal_kembali, p.status, p
         FROM peminjaman p
         JOIN users u ON u.id_user = p.id_user
         LEFT JOIN pengembalian pg ON pg.id_peminjaman = p.id_peminjaman
-        WHERE p.status IN ('selesai', 'ditolak')";
+        WHERE p.status IN ('selesai', 'ditolak', 'dibatalkan')";
 $params = [];
 
 if ($cari !== '') {
