@@ -16,6 +16,10 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($_GET['akun'] ?? '') === 'nonaktif') {
+    $error = 'Akun kamu telah dinonaktifkan. Hubungi admin sekolah.';
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -40,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $sql = sprintf(
             'SELECT `%s` AS id, `%s` AS nama, `%s` AS username,
-                    `%s` AS password_hash, `%s` AS role
+                    `%s` AS password_hash, `%s` AS role, `aktif` AS aktif
              FROM `%s` WHERE `%s` = :username LIMIT 1',
             USER_ID_COLUMN,
             USER_NAME_COLUMN,
@@ -58,7 +62,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $validRole = $user && in_array($user['role'], ['admin', 'guru'], true);
         $validPassword = $user && password_verify($password, $user['password_hash']);
 
-        if ($validRole && $validPassword) {
+        if ($validRole && $validPassword && (int) $user['aktif'] !== 1) {
+            // Pesan ini hanya muncul setelah password benar, jadi tidak membocorkan daftar username.
+            $error = 'Akun kamu sedang dinonaktifkan. Hubungi admin sekolah.';
+        } elseif ($validRole && $validPassword) {
             session_regenerate_id(true);
 
             $_SESSION['user'] = [
@@ -72,7 +79,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect_by_role();
         }
 
-        $error = 'Username atau password tidak sesuai.';
+        if ($error === '') {
+            $error = 'Username atau password tidak sesuai.';
+        }
     }
 }
 ?>
