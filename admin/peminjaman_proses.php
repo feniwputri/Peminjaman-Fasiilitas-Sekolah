@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 if (!csrf_valid()) {
-    flash_set('error', 'Permintaan tidak valid. Silakan coba lagi.');
+    flash_set('error', 'Permintaan tidak valid. Muat ulang halaman, lalu coba lagi.');
     redirect('peminjaman.php');
 }
 
@@ -24,15 +24,15 @@ $versi = post_str('versi');
 $idAdmin = (int) $_SESSION['user']['id'];
 
 if (!in_array($aksi, ['setujui', 'tolak'], true) || $id <= 0) {
-    flash_set('error', 'Aksi tidak dikenali.');
+    flash_set('error', 'Aksi tidak dikenali. Muat ulang halaman, lalu coba lagi.');
     redirect('peminjaman.php');
 }
 if ($aksi === 'tolak' && $catatan === '') {
-    flash_set('error', 'Alasan penolakan wajib diisi agar guru tahu sebabnya.');
+    flash_set('error', 'Isi alasan penolakan terlebih dahulu.');
     redirect('peminjaman.php');
 }
 if (mb_strlen($catatan) > 500) {
-    flash_set('error', 'Catatan maksimal 500 karakter.');
+    flash_set('error', 'Alasan penolakan maksimal 500 karakter.');
     redirect('peminjaman.php');
 }
 
@@ -44,23 +44,20 @@ try {
     $baris = $stmt->fetch();
 
     if (!$baris || $baris['status'] !== 'menunggu') {
-        throw new DomainException('Pengajuan tidak ditemukan atau sudah diproses.');
+        throw new DomainException('Pengajuan sudah tidak tersedia atau telah diproses. Muat ulang halaman.');
     }
 
     // Guru boleh mengubah pengajuan selama masih menunggu. Bila isinya berubah sejak admin
     // membuka halaman, minta admin memeriksa ulang agar yang disetujui sama dengan yang dilihat.
     if ($versi !== (string) ($baris['diubah_at'] ?? '')) {
-        throw new DomainException('Pengajuan ini baru saja diubah oleh guru. Periksa isi terbarunya, lalu proses lagi.');
+        throw new DomainException('Pengajuan diperbarui oleh guru. Periksa kembali sebelum memproses.');
     }
 
     if ($aksi === 'setujui') {
         // Cegah persetujuan untuk pengajuan yang tanggal mulai peminjamannya sudah lewat.
         $hariIni = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
         if ((string) $baris['tanggal_pinjam'] < $hariIni) {
-            throw new DomainException(
-                'Pengajuan tidak dapat disetujui karena tanggal mulai peminjaman ('
-                . tgl_id($baris['tanggal_pinjam']) . ') sudah lewat. Minta guru mengajukan tanggal baru.'
-            );
+            throw new DomainException('Tanggal mulai peminjaman sudah lewat. Minta guru mengajukan tanggal baru.');
         }
 
         $stmt = $pdo->prepare(
@@ -98,7 +95,7 @@ try {
             $jumlah = (int) $item['jumlah'];
 
             if (!$stok) {
-                throw new DomainException('Data barang tidak ditemukan. Muat ulang halaman dan coba lagi.');
+                throw new DomainException('Data fasilitas tidak ditemukan. Muat ulang halaman.');
             }
 
             $cekPeriode->execute([
@@ -110,23 +107,11 @@ try {
             $dipakaiPadaPeriode = (int) $cekPeriode->fetchColumn();
             $stokTotal = (int) $stok['stok_total'];
             if ($dipakaiPadaPeriode + $jumlah > $stokTotal) {
-                $label = label_barang($stok['nama_fasilitas'], $stok['jenis_budaya'], $stok['ukuran']);
-                $tersisaPeriode = max(0, $stokTotal - $dipakaiPadaPeriode);
-                throw new DomainException(
-                    "Peringatan: stok $label untuk tanggal "
-                    . tgl_id($baris['tanggal_pinjam']) . ' sampai ' . tgl_id($baris['tanggal_kembali'])
-                    . " hanya tersedia $tersisaPeriode unit. Sudah ada peminjaman lain yang disetujui pada periode tersebut."
-                );
+                throw new DomainException('STOK_TIDAK_CUKUP');
             }
 
             if ((int) $stok['stok_tersedia'] < $jumlah) {
-                $label = $stok
-                    ? label_barang($stok['nama_fasilitas'], $stok['jenis_budaya'], $stok['ukuran'])
-                    : 'barang';
-                $sisa = $stok ? (int) $stok['stok_tersedia'] : 0;
-                throw new DomainException(
-                    "Stok $label hanya tersisa $sisa unit, tidak cukup untuk $jumlah unit. Tolak atau minta guru mengubah pengajuan."
-                );
+                throw new DomainException('STOK_TIDAK_CUKUP');
             }
 
             $kurangi->execute(['j' => $jumlah, 'v' => $item['id_variasi']]);
@@ -159,7 +144,13 @@ try {
     }
 
     if ($exception instanceof DomainException) {
-        flash_set('error', $exception->getMessage());
+        $pesanError = $exception->getMessage();
+        if ($pesanError === 'STOK_TIDAK_CUKUP') {
+            $periode = tgl_id($baris['tanggal_pinjam']) . '–' . tgl_id($baris['tanggal_kembali']);
+            flash_set('peringatan_stok', 'Stok tidak mencukupi untuk periode ' . $periode . '.');
+        } else {
+            flash_set('error', $pesanError);
+        }
     } else {
         error_log('Proses pengajuan gagal: ' . $exception->getMessage());
         flash_set('error', 'Pengajuan gagal diproses. Silakan coba lagi.');
