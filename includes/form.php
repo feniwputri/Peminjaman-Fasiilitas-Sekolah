@@ -44,6 +44,14 @@ function flash_render(): string
     $flash = $_SESSION['flash'];
     unset($_SESSION['flash']);
 
+    if ($flash['tipe'] === 'peringatan_stok') {
+        return '<div class="stock-toast" role="alert" aria-live="assertive">'
+            . '<span class="stock-toast-icon" aria-hidden="true">!</span>'
+            . '<div class="stock-toast-content"><strong>Stok tidak mencukupi</strong><p>'
+            . e((string) $flash['pesan'])
+            . '</p></div><button class="stock-toast-close" type="button" aria-label="Tutup notifikasi">&times;</button></div>';
+    }
+
     $kelas = $flash['tipe'] === 'sukses' ? 'alert-success' : 'alert-error';
 
     return '<div class="alert ' . $kelas . '" role="alert">' . e((string) $flash['pesan']) . '</div>';

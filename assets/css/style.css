@@ -1528,3 +1528,95 @@ input:focus {
 .data-table tr.is-nonaktif td:not(:last-child) { color: var(--muted); }
 .data-table tr.is-nonaktif td strong { font-weight: 600; }
 .loan-meta .btn-sm { white-space: nowrap; }
+
+
+
+
+/* ---------- Notifikasi pada halaman peminjaman admin ---------- */
+.stock-toast,
+.admin-notice {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 16px 48px 16px 16px;
+    border: 1px solid #e8b84f;
+    border-left: 5px solid #d99013;
+    border-radius: 13px;
+    color: #573807;
+    background: #fff4d6;
+    box-shadow: 0 5px 16px rgba(105, 72, 12, .09);
+}
+
+.stock-toast-icon,
+.admin-notice__icon {
+    display: grid;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+    background: #c9820b;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.stock-toast-content,
+.admin-notice__body {
+    min-width: 0;
+    padding-top: 1px;
+}
+
+.stock-toast-content strong,
+.admin-notice__body strong {
+    display: block;
+    margin: 0 0 4px;
+    color: #69440a;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.stock-toast-content p,
+.admin-notice__body {
+    color: #76551e;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.stock-toast-content p { margin: 0; }
+
+.stock-toast-close,
+.admin-notice__close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: #76551e;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.stock-toast-close:hover,
+.admin-notice__close:hover {
+    color: #573807;
+    background: #f8e5b8;
+}
+
+@media (max-width: 640px) {
+    .stock-toast,
+    .admin-notice { padding: 14px 43px 14px 12px; gap: 10px; }
+    .stock-toast-icon,
+    .admin-notice__icon { flex-basis: 28px; width: 28px; height: 28px; }
+}
+

@@ -48,7 +48,7 @@ function layout_start(string $title, string $active, string $role): void
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($title) ?> | Peminjaman Fasilitas Sekolah</title>
     <link rel="icon" type="image/png" href="../assets/img/logo-sman2.png">
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=20261206-notifikasi">
 </head>
 <body class="app-body">
 <div class="app" id="app">

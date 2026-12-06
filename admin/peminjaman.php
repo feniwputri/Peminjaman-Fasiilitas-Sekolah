@@ -48,8 +48,11 @@ echo flash_render();
 
 <section class="panel">
     <?php if ($status === 'menunggu' && $jumlahLewat > 0): ?>
-        <div class="alert alert-error" role="alert">
-            Perhatian: ada <?= angka($jumlahLewat) ?> pengajuan yang tanggal mulai peminjamannya sudah lewat. Periksa dan tindak lanjuti; pengajuan ini tidak dapat disetujui.
+        <div class="admin-notice admin-notice--overdue" role="alert">
+            <span class="admin-notice__icon" aria-hidden="true">!</span>
+            <div class="admin-notice__body"><strong>Pengajuan perlu ditindaklanjuti</strong>
+            Ada <?= angka($jumlahLewat) ?> pengajuan yang tanggal mulai peminjamannya sudah lewat. Periksa dan tindak lanjuti; pengajuan ini tidak dapat disetujui.</div>
+            <button type="button" class="admin-notice__close" aria-label="Tutup peringatan" onclick="this.parentElement.remove()">&times;</button>
         </div>
     <?php elseif ($status === 'menunggu' && $jumlahMendesak > 0): ?>
         <div class="alert alert-info" role="status">
@@ -144,3 +147,16 @@ echo flash_render();
 </section>
 
 <?php layout_end(); ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.stock-toast').forEach(function (toast) {
+        var close = function () {
+            if (toast.isConnected) toast.remove();
+        };
+        var timer = window.setTimeout(close, 6000);
+        var button = toast.querySelector('.stock-toast-close');
+        if (button) button.addEventListener('click', function () { window.clearTimeout(timer); close(); });
+    });
+});
+</script>
